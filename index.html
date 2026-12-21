@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galeri Foto · TRAFFICSTUDIO PHOTOBOOTH</title>
+<style>
+:root{--bg:#0b0e13;--surface:#141a24;--border:rgba(255,255,255,.09);--text:#f4f6f8;--text2:#9aa3b2;--primary:#ffb300}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:radial-gradient(ellipse at 50% -10%,rgba(255,179,0,.10),transparent 55%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100vh;padding:24px 16px 60px}
+.wrap{max-width:1080px;margin:0 auto}
+header{text-align:center;margin-bottom:28px}
+header h1{font-size:1.6rem;font-weight:900;letter-spacing:-.02em}
+header h1 span{color:var(--primary)}
+header .sub{color:var(--text2);margin-top:6px;font-size:.95rem;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:transform .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-4px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.thumb{position:relative;background:linear-gradient(135deg,#171b24,#1d2433);aspect-ratio:3/4;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tbadge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.72);color:#fff;font-size:.68rem;font-weight:800;padding:4px 10px;border-radius:100px;letter-spacing:.05em;z-index:2}
+.tb-orig{background:rgba(34,197,94,.92);color:#04150a}
+.tb-comp{background:rgba(255,179,0,.92);color:#1a1200}
+.tb-gif{background:rgba(56,189,248,.92);color:#08131f}
+.meta{padding:12px 14px}
+.label{font-weight:700;font-size:.9rem;margin-bottom:10px}
+.btns{display:flex;gap:8px}
+.btn{flex:1;text-align:center;padding:9px 10px;border-radius:100px;background:var(--primary);color:#000;font-weight:800;font-size:.8rem;text-decoration:none;transition:filter .2s}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;border:1.5px solid var(--border);color:var(--text)}
+footer{margin-top:36px;text-align:center;color:var(--text2);font-size:.85rem}
+footer b{color:var(--primary)}
+.load{margin-top:60px;text-align:center;color:var(--text2)}
+.load .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--primary);margin:0 6px;animation:bl 1.2s infinite}
+.load .dot:nth-child(2){animation-delay:.2s}.load .dot:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.2}40%{opacity:1}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+	<header>
+		<h1>TRAFFIC<span>STUDIO</span> PHOTOBOOTH</h1>
+		<div class="sub" id="sub">Memuat galerimu…</div>
+	</header>
+	<div class="load" id="loading"><span class="dot"></span><span class="dot"></span><span class="dot"></span><br><br>Mengambil foto kamu, sebentar ya…</div>
+	<div class="grid" id="grid" style="display:none"></div>
+	<footer>Terima kasih sudah berfoto di TRAFFICSTUDIO! Jangan lupa tag <b>@trafficstudio.id</b> 📸</footer>
+</div>
+<script>
+(function () {
+	'use strict';
+	// folder dari hash: index.html?{folder} atau index.html?folder=ts_xxx
+	var raw = decodeURIComponent(location.search || '').replace(/^\?/, '');
+	var m = raw.match(/folder=([A-Za-z0-9_-]+)/);
+	var folder = m ? m[1] : raw.replace(/[^A-Za-z0-9_-]/g, '');
+	var base = location.href.replace(/\?.*$/, '');
+	function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+	function render(man) {
+		document.getElementById('loading').style.display = 'none';
+		document.getElementById('grid').style.display = '';
+		document.getElementById('sub').innerHTML = 'Galeri milik <b style="color:#f4f6f8">' + esc(man.name) + '</b> · ' + esc(man.dateLabel) + '<br>' + man.sessionCount + ' sesi · ' + man.files.length + ' file';
+		var cards = man.files.map(function (f) {
+			var src = folder + '/' + f.file;
+			var badge = f.type === 'gif' ? 'GIF' : (f.type === 'original' ? 'ASLI' : 'TEMPLATE');
+			var tb = f.type === 'gif' ? 'tb-gif' : (f.type === 'original' ? 'tb-orig' : 'tb-comp');
+			return '<div class="card"><div class="thumb ' + (f.type === 'gif' ? 'isgif' : '') + '">' +
+				'<span class="tbadge ' + tb + '">' + badge + '</span>' +
+				'<img src="' + esc(src) + '" alt="' + esc(f.label) + '" loading="lazy">' +
+				'</div><div class="meta"><div class="label">' + esc(f.label) + '</div><div class="btns">' +
+				'<a class="btn" href="' + esc(src) + '" download="' + esc(f.file) + '">Download</a>' +
+				'<a class="btn ghost" href="' + esc(src) + '" target="_blank" rel="noopener">Buka</a>' +
+				'</div></div></div>';
+		}).join('');
+		document.getElementById('grid').innerHTML = cards;
+	}
+
+	function retry(attempt) {
+		if (!folder) {
+			document.getElementById('sub').textContent = 'Tautan galeri tidak valid — scan ulang QR kamu ya.';
+			document.getElementById('loading').style.display = 'none';
+			return;
+		}
+		fetch(folder + '/manifest.json', { cache: 'no-store' }).then(function (r) {
+			if (!r.ok) throw new Error('HTTP ' + r.status);
+			return r.json();
+		}).then(render).catch(function () {
+			// manifest belum terlihat (proses publikasi berjalan) → retry mundur: 2,4,8,12,20 dtk
+			var waits = [2, 4, 8, 12, 20, 30, 45, 60];
+			if (attempt < waits.length) {
+				document.getElementById('sub').innerHTML = 'Galerimu sedang dipublikasikan…<br>Halaman ini otomatis mengecek lagi.';
+				setTimeout(function () { retry(attempt + 1); }, waits[attempt] * 1000);
+			} else {
+				document.getElementById('sub').innerHTML = 'Galeri belum tersedia saat ini.<br>Coba buka ulang tautan QR kamu beberapa saat lagi ya.';
+				document.getElementById('loading').style.display = 'none';
+			}
+		});
+	}
+	retry(0);
+})();
+</script>
+</body>
+</html>
